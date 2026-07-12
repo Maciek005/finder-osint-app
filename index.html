@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic AI Search</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; background-color: #f4f7f6; }
+        h2 { color: #333; }
+        input[type="text"] { width: 70%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        button { width: 25%; padding: 12px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; }
+        button:hover { background-color: #45a049; }
+        #results { margin-top: 20px; padding: 15px; border-left: 5px solid #4CAF50; background: #fff; min-height: 50px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); white-space: pre-wrap; word-wrap: break-word; }
+    </style>
+    <!-- config.js is git-ignored: copy config.example.js to config.js and fill in your own values -->
+    <script src="config.js"></script>
+</head>
+<body>
+
+    <h2>Wyszukiwarka Agentic AI</h2>
+    <p>Wpisz osobę lub organizację, którą chcesz przeszukać:</p>
+
+    <form id="searchForm">
+        <input type="text" id="queryInput" placeholder="np. nazwa firmy lub osoby publicznej" required>
+        <button type="submit">Szukaj</button>
+    </form>
+
+    <h3>Wyniki (JSON):</h3>
+    <div id="results">Oczekiwanie na zapytanie...</div>
+
+    <script>
+        document.getElementById('searchForm').addEventListener('submit', async function(e) {
+            e.preventDefault(); // Blokujemy przeładowanie strony po kliknięciu "Szukaj"
+
+            const queryValue = document.getElementById('queryInput').value;
+            const resultsDiv = document.getElementById('results');
+
+            resultsDiv.innerText = "Agent pracuje w tle... to może zająć chwilę...";
+
+            // Loaded from config.js (git-ignored) — see config.example.js for the template
+            const makeWebhookUrl = window.MAKE_WEBHOOK_URL;
+            const myApiKey = window.MAKE_API_KEY;
+
+            if (!makeWebhookUrl || !myApiKey) {
+                resultsDiv.innerText = "Brak konfiguracji: utwórz plik config.js na podstawie config.example.js.";
+                return;
+            }
+
+            try {
+                const response = await fetch(makeWebhookUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-make-apikey': myApiKey // Nagłówek autoryzacji wymagany przez Make
+                    },
+                    body: JSON.stringify({ query: queryValue }) // Wysyłamy obiekt JSON z frazą
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Błąd: ${response.status} - Brak autoryzacji lub problem z Make.`);
+                }
+
+                const results = await response.json(); // Odbieramy odpowiedź z Make
+
+                resultsDiv.innerHTML = '<pre style="margin:0;">' + JSON.stringify(results, null, 2) + '</pre>';
+
+            } catch (error) {
+                resultsDiv.innerText = "Wystąpił błąd podczas wyszukiwania: " + error.message;
+                console.error(error);
+            }
+        });
+    </script>
+</body>
+</html>
